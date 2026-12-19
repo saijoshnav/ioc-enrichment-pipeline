@@ -43,3 +43,23 @@ def test_from_raw_normalizes_domain_and_hash():
     assert IOC.from_raw("EVIL[.]Com.", Sighting("t")).value == "evil.com"
     h = "D41D8CD98F00B204E9800998ECF8427E"
     assert IOC.from_raw(h, Sighting("t")).value == h.lower()
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("HXXPS://Evil-Login[.]Example-Bad[.]com/Auth?X=1", "https://evil-login.example-bad.com/Auth?X=1"),
+        ("hxxp://User@BAD[.]example:8080/Path", "http://User@bad.example:8080/Path"),
+        ("FTP://Files[.]Example-Bad[.]com/a.zip", "ftp://files.example-bad.com/a.zip"),
+    ],
+)
+def test_url_scheme_and_host_lowercased_path_kept(raw, expected):
+    assert IOC.from_raw(raw, Sighting("t")).value == expected
+
+
+def test_same_url_different_case_merges():
+    from iocpipe import correlate
+
+    a = IOC.from_raw("HTTPS://BAD.example/x", Sighting("a"))
+    b = IOC.from_raw("https://bad.example/x", Sighting("b"))
+    assert len(correlate.run([a, b])) == 1

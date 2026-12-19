@@ -66,17 +66,25 @@ def main(argv: list[str] | None = None) -> int:
     log.info("correlated %d raw -> %d unique", len(raw), len(iocs))
 
     enrichers = [e for e in args.enrich.split(",") if e]
+    formats = [f for f in args.format.split(",") if f]
+    unknown = [e for e in enrichers if e not in ENRICHERS] + [f for f in formats if f not in EXPORTERS]
+    if unknown:
+        log.error("unknown enricher or format: %s", ", ".join(unknown))
+        return 2
     if enrichers:
         cache = Cache(args.cache)
         for name in enrichers:
-            ENRICHERS[name](cache=cache, max_lookups=args.max_lookups).enrich(iocs)
+            try:
+                ENRICHERS[name](cache=cache, max_lookups=args.max_lookups).enrich(iocs)
+            except RuntimeError as exc:  # e.g. missing API key: skip this enricher, keep the run
+                log.error("%s enrichment skipped: %s", name, exc)
         iocs = correlate.run(iocs)  # rescore with enrichment
 
     iocs = [i for i in iocs if i.score >= args.min_score]
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for fmt in args.format.split(","):
+    for fmt in formats:
         fn, ext = EXPORTERS[fmt]
         path = out / f"iocs_{fmt}.{ext}"
         path.write_text(fn(iocs), encoding="utf-8")

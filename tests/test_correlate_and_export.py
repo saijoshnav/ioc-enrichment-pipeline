@@ -2,6 +2,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+
 from iocpipe import correlate
 from iocpipe.cli import main
 from iocpipe.collectors import ThreatFoxCollector, URLhausCollector
@@ -146,3 +148,68 @@ def test_cli_end_to_end_with_local_file(tmp_path):
     assert {o["name"].split(":")[0] for o in bundle["objects"]} == {
         t.value for t in (IOCType.URL, IOCType.DOMAIN, IOCType.IPV4, IOCType.SHA256)
     }
+
+
+def test_stix_has_no_empty_lists_and_refs_are_complete():
+    iocs = correlate.run([IOC.from_raw("plain.example", Sighting("manual"))], now=NOW)
+    obj = json.loads(to_stix_bundle(iocs, NOW))["objects"][0]
+    assert "labels" not in obj
+    assert obj["external_references"] == [{"source_name": "manual", "description": "Reported by manual"}]
+
+
+def test_stix_passes_official_validator(tmp_path):
+    validator = pytest.importorskip("stix2validator")
+    iocs = correlate.run(_feeds() + [IOC.from_raw("plain.example", Sighting("manual"))], now=NOW)
+    path = tmp_path / "bundle.json"
+    path.write_text(to_stix_bundle(iocs, NOW))
+    results = validator.validate_file(str(path), validator.ValidationOptions(strict=False))
+    assert results.is_valid, [str(e) for r in results.object_results for e in r.errors]
+
+
+def test_cli_skips_enricher_without_api_key(tmp_path, monkeypatch, caplog):
+    monkeypatch.delenv("VT_API_KEY", raising=False)
+    rc = main(
+        [
+            "--sources",
+            "",
+            "--file",
+            str(FIX / "sample_iocs.txt"),
+            "--enrich",
+            "virustotal",
+            "--format",
+            "csv",
+            "--out",
+            str(tmp_path),
+            "--cache",
+            str(tmp_path / "c.sqlite"),
+        ]
+    )
+    assert rc == 0
+    assert "virustotal enrichment skipped" in caplog.text
+    assert (tmp_path / "iocs_csv.csv").exists()
+
+
+def test_cli_rejects_unknown_format(tmp_path):
+    assert (
+        main(
+            [
+                "--sources",
+                "",
+                "--file",
+                str(FIX / "sample_iocs.txt"),
+                "--format",
+                "nope",
+                "--out",
+                str(tmp_path),
+            ]
+        )
+        == 2
+    )
+
+
+def test_stix_non_uri_reference_becomes_description():
+    iocs = correlate.run(
+        [IOC.from_raw("bad.example", Sighting("file:r.json", reference="report.pdf"))], now=NOW
+    )
+    ref = json.loads(to_stix_bundle(iocs, NOW))["objects"][0]["external_references"][0]
+    assert "url" not in ref and "report.pdf" in ref["description"]

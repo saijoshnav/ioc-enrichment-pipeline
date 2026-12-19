@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 
@@ -43,11 +44,26 @@ def indicator(ioc: IOC, now: datetime | None = None) -> dict:
         "valid_from": _ts(ioc.first_seen or now),
         "indicator_types": ["malicious-activity"],
         "confidence": ioc.score,
-        "labels": ioc.tags,
-        "external_references": [
-            {"source_name": s.source, **({"url": s.reference} if s.reference else {})} for s in ioc.sightings
-        ],
     }
+    # STIX 2.1 forbids empty lists, and every external reference needs url, external_id or description
+    if ioc.tags:
+        obj["labels"] = ioc.tags
+    refs, seen = [], set()
+    for s in ioc.sightings:
+        key = (s.source, s.reference)
+        if key in seen:
+            continue
+        seen.add(key)
+        ref = {"source_name": s.source}
+        if s.reference and re.match(r"^https?://", s.reference, re.IGNORECASE):
+            ref["url"] = s.reference
+        elif s.reference:  # e.g. a local report file name: not a URI, so describe it instead
+            ref["description"] = f"Reported by {s.source} (source: {s.reference})"
+        else:
+            ref["description"] = f"Reported by {s.source}"
+        refs.append(ref)
+    if refs:
+        obj["external_references"] = refs
     if ioc.enrichment:
         obj["x_iocpipe_enrichment"] = ioc.enrichment
     return obj

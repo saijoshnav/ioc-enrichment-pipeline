@@ -77,9 +77,22 @@ def is_routable_ip(value: str) -> bool:
     )
 
 
+def normalize_url(url: str) -> str:
+    """Lowercase the scheme and host (case-insensitive), keep path and query as-is."""
+    m = re.match(r"^([a-z][a-z0-9+.-]*)://([^/?#]*)(.*)$", url, re.IGNORECASE)
+    if not m:
+        return url
+    scheme, netloc, rest = m.groups()
+    userinfo, _, hostport = netloc.rpartition("@")
+    host = (userinfo + "@" if userinfo else "") + hostport.lower().rstrip(".")
+    return f"{scheme.lower()}://{host}{rest}"
+
+
 def normalize(value: str, ioc_type: IOCType) -> str:
     if ioc_type in (IOCType.DOMAIN, IOCType.MD5, IOCType.SHA1, IOCType.SHA256):
         return value.lower().rstrip(".")
+    if ioc_type is IOCType.URL:
+        return normalize_url(value)
     return value
 
 
