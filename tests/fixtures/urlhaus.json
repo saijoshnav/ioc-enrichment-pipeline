@@ -1,0 +1,8 @@
+{
+  "query_status": "ok",
+  "urls": [
+    {"id": "3001", "urlhaus_reference": "https://urlhaus.abuse.ch/url/3001/", "url": "http://198.51.100.77/bins/x86", "url_status": "online", "date_added": "2026-12-18 10:00:00 UTC", "threat": "malware_download", "tags": ["mirai", "elf"]},
+    {"id": "3002", "urlhaus_reference": "https://urlhaus.abuse.ch/url/3002/", "url": "https://update-cdn-login.example-bad.com/payload.zip", "url_status": "offline", "date_added": "2026-12-17 08:30:00 UTC", "threat": "malware_download", "tags": ["lumma", "stealer"]},
+    {"id": "3003", "urlhaus_reference": "https://urlhaus.abuse.ch/url/3003/", "url": "not a url", "url_status": "online", "date_added": "2026-12-18 10:00:00 UTC", "threat": "malware_download", "tags": null}
+  ]
+}

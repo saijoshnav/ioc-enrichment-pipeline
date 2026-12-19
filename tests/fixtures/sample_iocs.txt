@@ -1,0 +1,6 @@
+# Defanged indicators pasted from a threat report
+hxxps://login-microsoftonline[.]example-bad[.]com/common/oauth2
+update-cdn-login[.]example-bad[.]com
+203.0.113[.]45
+192.168.1.10   # private, should be dropped
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

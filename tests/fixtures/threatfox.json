@@ -1,0 +1,9 @@
+{
+  "query_status": "ok",
+  "data": [
+    {"id": "1201", "ioc": "203.0.113.45:443", "ioc_type": "ip:port", "threat_type": "botnet_cc", "malware_printable": "Cobalt Strike", "confidence_level": 90, "first_seen": "2026-12-18 12:00:00 UTC", "tags": ["c2"]},
+    {"id": "1202", "ioc": "update-cdn-login.example-bad.com", "ioc_type": "domain", "threat_type": "payload_delivery", "malware_printable": "Lumma Stealer", "confidence_level": 75, "first_seen": "2026-12-17 09:00:00 UTC", "tags": ["lumma"]},
+    {"id": "1203", "ioc": "10.0.0.5:8080", "ioc_type": "ip:port", "threat_type": "botnet_cc", "malware_printable": "Unknown", "confidence_level": 50, "first_seen": "2026-12-18 12:00:00 UTC", "tags": []},
+    {"id": "1204", "ioc": "44d88612fea8a8f36de82e1278abb02f", "ioc_type": "md5_hash", "threat_type": "payload", "malware_printable": "Test", "confidence_level": 100, "first_seen": "2026-12-16 00:00:00 UTC", "tags": null}
+  ]
+}
