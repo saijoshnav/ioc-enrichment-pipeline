@@ -213,3 +213,10 @@ def test_stix_non_uri_reference_becomes_description():
     )
     ref = json.loads(to_stix_bundle(iocs, NOW))["objects"][0]["external_references"][0]
     assert "url" not in ref and "report.pdf" in ref["description"]
+
+
+def test_cli_missing_or_malformed_file_exits_cleanly(tmp_path):
+    assert main(["--sources", "", "--file", str(tmp_path / "nope.txt"), "--out", str(tmp_path)]) == 2
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json")
+    assert main(["--sources", "", "--file", str(bad), "--out", str(tmp_path)]) == 2

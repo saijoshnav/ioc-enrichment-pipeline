@@ -58,7 +58,11 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # one dead feed shouldn't kill the run
             log.error("%s failed: %s", name, exc)
     for path in args.file:
-        got = COLLECTORS["file"](path=path).collect()
+        try:
+            got = COLLECTORS["file"](path=path).collect()
+        except (OSError, ValueError, KeyError) as exc:  # missing file, bad JSON, wrong JSON shape
+            log.error("could not read %s: %s", path, exc)
+            return 2
         log.info("file %s: %d indicators", path, len(got))
         raw.extend(got)
 
