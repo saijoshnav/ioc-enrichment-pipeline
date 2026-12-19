@@ -4,6 +4,7 @@ import csv
 import io
 
 from ..models import IOC
+from ._safe import csv_cell
 
 
 def to_csv(iocs: list[IOC], now=None) -> str:
@@ -13,7 +14,8 @@ def to_csv(iocs: list[IOC], now=None) -> str:
     for i in iocs:
         vt = i.enrichment.get("virustotal") or {}
         w.writerow(
-            [
+            csv_cell(c)
+            for c in [
                 i.type.value,
                 i.value,
                 i.score,

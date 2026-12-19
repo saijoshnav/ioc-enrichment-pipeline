@@ -93,6 +93,16 @@ ruff check .
 
 Tests run offline against recorded feed responses. Fixtures only use RFC 5737 documentation IPs and `example` domains, so no real host is ever labeled malicious.
 
+## Security
+
+Feed data is attacker-influenced (anyone can submit to URLhaus or ThreatFox), so the exporters treat it as untrusted:
+
+- **Spreadsheet formula injection:** CSV and Splunk cells starting with `=`, `+`, `-` or `@` are prefixed with `'` so Excel and Sheets show them as text.
+- **Rule injection:** quotes, semicolons, backslashes and control characters are stripped from Suricata `msg` fields, and only validated IPs and domains reach rule bodies.
+- **STIX patterns:** quotes and backslashes in values are escaped.
+- **Secrets:** API keys are read only from environment variables, sent only in request headers, and never logged or written to output.
+- **CI:** the workflow runs with read-only repository permissions, and Dependabot keeps dependencies and actions current.
+
 ## Roadmap
 
 - Passive DNS enrichment (CIRCL, SecurityTrails)

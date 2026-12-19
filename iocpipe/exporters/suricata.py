@@ -6,14 +6,17 @@ low-confidence IOC into a network sensor is how alert fatigue starts.
 
 from __future__ import annotations
 
+import re
+
 from ..models import IOC, IOCType
+from ._safe import rule_text
 
 SID_BASE = 9_100_000
 
 
 def _msg(ioc: IOC) -> str:
     tag = ioc.tags[0] if ioc.tags else "malicious"
-    return f"IOCPIPE {tag} {ioc.type.value} {ioc.value}".replace('"', "").replace(";", "")
+    return rule_text(f"IOCPIPE {tag} {ioc.type.value} {ioc.value}")
 
 
 def to_suricata_rules(iocs: list[IOC], now=None, min_score: int = 70) -> str:
@@ -22,7 +25,8 @@ def to_suricata_rules(iocs: list[IOC], now=None, min_score: int = 70) -> str:
     for i in iocs:
         if i.score < min_score:
             continue
-        meta = f"metadata: iocpipe_score {i.score}, sources {'_'.join(i.sources)};"
+        sources = "_".join(re.sub(r"[^A-Za-z0-9_.:-]", "_", s) for s in i.sources)
+        meta = f"metadata: iocpipe_score {i.score}, sources {sources};"
         if i.type is IOCType.IPV4:
             sid += 1
             lines.append(
